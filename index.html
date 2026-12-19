@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-20.4">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-20.5">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title>
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -349,7 +349,7 @@ textarea.in{width:100%;min-height:84px;resize:vertical;margin-bottom:10px}
     <div class="stage" id="stage"><canvas id="net"></canvas>
       <div class="hud"><div class="hud-l" id="hud-l"></div><div class="prio mini"><div class="pk">Главный приоритет</div><input class="pin" data-pk="prio" aria-label="Главный приоритет" autocomplete="off"><input class="psub" data-pk="focus" aria-label="Пояснение к приоритету" autocomplete="off"><button class="psph" id="psph" type="button"></button></div></div>
       <div class="tip" id="tip" hidden></div>
-      <div class="hud-b">Наведи на сферу — увидишь план · нажми — откроешь её<span>ниже — новые связи, лавка и достижения</span></div>
+      <div class="hud-b">Крути шар пальцем · наведи на сферу — увидишь план · нажми — откроешь её<span>ниже — новые связи, лавка и достижения</span></div>
     </div>
         <div class="quote">“I know who I was when I got up this morning, but I think I must have been changed several times since then.”<span>«Утром я знала, кто я, но с тех пор, кажется, уже несколько раз успела измениться». Алиса</span></div>
     <div class="sec">
@@ -885,6 +885,7 @@ body.yview #t-today .sec,body.yview #t-habits .sec{outline:2px dashed #e2c06888;
 @keyframes holeout{to{opacity:0;transform:scale(1.6)}}
 .pr-guide{margin:6px 0 10px;padding-left:18px;font-size:14px;line-height:1.45}.pr-guide li{margin:6px 0}
 .opr{display:flex;align-items:center;gap:10px;width:100%;font-size:14px;color:var(--mute);margin-top:6px}.opr input{flex:1;accent-color:var(--acc)}
+#net{touch-action:pan-y;cursor:grab}#net:active{cursor:grabbing}
 </style>
 <nav><div>
   <button data-t="me" class="on"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>Я</button>
@@ -1324,7 +1325,7 @@ function Net(cv,o){
   N.frame=now=>{
     const t=RM?2:Math.max(0,(now-N.t0)/1000),dt=Math.max(0,Math.min(.05,(now-(N.lt||now))/1000));N.lt=now;
     const c=cv.getContext('2d'),M=N.M,W=N.W,H=N.H,R=N.R,PC=SM[S.prioS||'career'].c;c.setTransform(N.d,0,0,N.d,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2+N.cyo);
-    const th=(N.th0||0)+(RM?0:t*.07),tl=.32+(RM?0:.06*Math.sin(t*.13)),ct=Math.cos(th),st=Math.sin(th),cl=Math.cos(tl),sl=Math.sin(tl),FF=R*3.4;N.th=th;N.tl=tl;
+    const th=(N.th0||0)+(RM?0:t*.07),tl=.32+(N.tlo||0)+(RM?0:.06*Math.sin(t*.13)),ct=Math.cos(th),st=Math.sin(th),cl=Math.cos(tl),sl=Math.sin(tl),FF=R*3.4;N.th=th;N.tl=tl;
     const pj=b=>{const x1=b[0]*ct+b[2]*st,z1=-b[0]*st+b[2]*ct,y1=b[1]*cl-z1*sl,z2=b[1]*sl+z1*cl,pp=FF/(FF-z2);return[x1*pp,y1*pp,z2,pp]};N.pj=pj;
     for(const nd of N.nodes){const q=pj(nd.b3);nd.x=q[0];nd.y=q[1];nd.zp=q[3];nd.df=nd.core?1:Math.max(.1,Math.min(1,(q[2]/R+1)/1.5))}
     {const sh=c.createRadialGradient(0,R*1.06,0,0,R*1.06,R*.8);sh.addColorStop(0,'rgba(0,0,0,.45)');sh.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sh;c.beginPath();c.ellipse(0,R*1.06,R*.8,R*.14,0,0,7);c.fill()}
@@ -1392,17 +1393,23 @@ function Net(cv,o){
       c.shadowBlur=0;c.globalAlpha=1}
     c.restore();
     for(const id in N.grow){const gr=N.grow[id];if(gr.p>=1&&!gr.saved){gr.saved=1;markSeen(id,gr.c)}}};
-  N.start=()=>{if(N.run||RM)return;N.run=true;N.lt=0;const L=now=>{if(!N.run)return;N.raf=requestAnimationFrame(L);try{N.frame(now)}catch(e){}};N.raf=requestAnimationFrame(L)};
+  N.start=()=>{if(N.run||RM)return;N.run=true;N.lt=0;const L=now=>{if(!N.run)return;N.raf=requestAnimationFrame(L);if(!N.drag&&Math.abs(N.vth||0)>.0004){N.th0=(N.th0||0)+N.vth;N.vth*=.94}try{N.frame(now)}catch(e){}};N.raf=requestAnimationFrame(L)};
   N.stop=()=>{N.run=false;cancelAnimationFrame(N.raf)};
   N.free=()=>{N.stop();for(const k of['L1','L2']){if(N[k]){N[k].width=1;N[k].height=1}N[k]=null}N.key='';cv.width=1;cv.height=1};
   N.scr=nd=>{const x=nd.x*N.sc,y=nd.y*N.sc,cs=Math.cos(N.rot),sn=Math.sin(N.rot);return[N.W/2+x*cs-y*sn,N.H/2+N.cyo+x*sn+y*cs]};
   const pick=e=>{const b=cv.getBoundingClientRect(),kk=(b.width/(cv.clientWidth||b.width))||1,x0=(e.clientX-b.left)/kk-N.W/2,y0=(e.clientY-b.top)/kk-N.H/2-(N.cyo||0),ro=-(N.rot||0),s0=N.sc||1,x=(x0*Math.cos(ro)-y0*Math.sin(ro))/s0,y=(x0*Math.sin(ro)+y0*Math.cos(ro))/s0;let best=null,bd=1e9;
     for(const nd of N.nodes||[]){if(!nd.core&&(nd.df||1)<.55)continue;const dd=Math.hypot(nd.x-x,nd.y-y),lim=nd.hub?Math.max(30,nd.r*2.4):Math.max(16,nd.r+10);if(dd<lim&&dd<bd){bd=dd;best=nd}}return best};
   const setHov=(nd,touch)=>{N.hov=nd;N.sel=nd;if(RM)N.frame(performance.now());o.onHover&&o.onHover(nd,nd?N.scr(nd):null,touch)};
-  cv.addEventListener('pointerdown',e=>{N.pt=e.pointerType});
-  cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=pick(e);cv.style.cursor=b&&b.hub?'pointer':'default';if(b!==N.hov)setHov(b,false)});
+  cv.addEventListener('pointerdown',e=>{N.pt=e.pointerType;N.dg={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:performance.now(),moved:false};N.vth=0});
+  const dgMove=e=>{const g=N.dg;if(!g)return;const dx=e.clientX-g.lx,dy=e.clientY-g.ly;if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;
+    if(!g.moved){g.moved=true;if(N.pt!=='mouse'&&Math.abs(e.clientY-g.y)>Math.abs(e.clientX-g.x)*1.2){N.dg=null;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}tipHide()}
+    const k=1/(N.R||150);N.th0=(N.th0||0)+dx*k*1.1;N.vth=dx*k*1.1;if(N.pt==='mouse')N.tlo=Math.max(-.6,Math.min(.6,(N.tlo||0)+dy*k*.8));g.lx=e.clientX;g.ly=e.clientY;N.drag=true;if(!N.run)N.frame(performance.now())};
+  cv.addEventListener('pointermove',dgMove);
+  const dgEnd=()=>{if(N.dg&&N.dg.moved){N.justDragged=true;setTimeout(()=>N.justDragged=false,60)}N.dg=null;N.drag=false};
+  cv.addEventListener('pointerup',dgEnd);cv.addEventListener('pointercancel',dgEnd);
+  cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||N.drag)return;const b=pick(e);cv.style.cursor=b&&b.hub?'pointer':'default';if(b!==N.hov)setHov(b,false)});
   cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&N.hov)setHov(null,false)});
-  cv.addEventListener('click',e=>{const b=pick(e),touch=N.pt!=='mouse';if(b&&b.hub&&(!touch||N.hov===b)){o.onOpen&&o.onOpen(b);return}if(b&&b.core&&(!touch||N.hov===b)&&o.big){tipHide();document.querySelector('nav button[data-t="world"]').click();return}setHov(b||null,touch)});
+  cv.addEventListener('click',e=>{if(N.justDragged)return;const b=pick(e),touch=N.pt!=='mouse';if(b&&b.hub&&(!touch||N.hov===b)){o.onOpen&&o.onOpen(b);return}if(b&&b.core&&(!touch||N.hov===b)&&o.big){tipHide();document.querySelector('nav button[data-t="world"]').click();return}setHov(b||null,touch)});
   return N}
 let netMe=null,spNet=null;
 let sphK='';
@@ -2755,7 +2762,7 @@ const start=d=>{if(d&&d.tab){const b=document.querySelector(`nav button[data-t="
 $('t-me').classList.add('on');document.body.dataset.tab='me';document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t!=='world')wFull(0);if(VIEWOFF&&b.dataset.t!=='today'&&b.dataset.t!=='habits'){VIEWOFF=0;render()}}));
 render();
 let seen='';try{seen=localStorage.getItem('ag-sp')||''}catch(e){}
-splash(seen!==today());
+splash(true);
 hot?.snapshot?.(()=>({tab}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 connect();
