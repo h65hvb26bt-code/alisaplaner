@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-20.1">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-20.2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title>
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -864,13 +864,13 @@ body.yview #t-today .sec,body.yview #t-habits .sec{outline:2px dashed #e2c06888;
 @keyframes rabear{0%,85%,100%{transform:rotate(0)}90%{transform:rotate(-6deg)}95%{transform:rotate(4deg)}}
 @keyframes bubpop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 #splash #sp-fall{display:none}
-#splash.dive #sp-fall{display:block;animation-delay:1.1s;opacity:0;animation-fill-mode:forwards}
-#splash.dive #sp-hole .rab{animation:rabin .6s cubic-bezier(.5,-.3,.7,1) forwards}
+#splash.dive #sp-fall{display:block;animation-delay:1.3s;opacity:0;animation-fill-mode:forwards}
+#splash.dive #sp-hole .rab{animation:rabin .7s cubic-bezier(.5,-.3,.7,1) .95s forwards}
 #splash.dive #sp-hole .bub{animation:none;opacity:0;transition:opacity .2s}
-#splash.dive #sp-hole .sp-ali{animation:aliin 1s cubic-bezier(.45,-.4,.75,1) .45s forwards}
+#splash.dive #sp-hole .sp-ali{animation:aliin .9s cubic-bezier(.45,-.4,.75,1) .05s forwards}
 @keyframes rabin{40%{transform:translate(-30%,-30%) rotate(-20deg)}100%{transform:translate(-95%,25%) scale(.15) rotate(-80deg);opacity:0}}
 @keyframes aliin{30%{transform:translate(60%,-40%) rotate(10deg)}100%{transform:translate(185%,20%) scale(.12) rotate(200deg);opacity:0}}
-#splash.dive>#sp-hole{opacity:1!important;transform:none!important;animation:holeout .5s ease 1.5s forwards}
+#splash.dive>#sp-hole{opacity:1!important;transform:none!important;animation:holeout .45s ease 1.7s forwards}
 @keyframes holeout{to{opacity:0;transform:scale(1.6)}}
 </style>
 <nav><div>
@@ -2707,7 +2707,7 @@ function splash(show){
     for(let i=0;i<5;i++){const u=((now/1000*.08)+i/5)%1;ctx.globalAlpha=.07*(1-u);ctx.strokeStyle=col;ctx.lineWidth=1.5*dpr;ctx.beginPath();ctx.ellipse(W/2,H*.4,u*W*.9,u*W*.9*.75,0,0,7);ctx.stroke()}
     for(const o of objs){if(!RM){o.y+=o.v*o.z*dt;o.r+=o.vr*dt;o.sw+=dt*.6;if(o.y>1.08){o.y=-.08;o.x=Math.random()}}draw(o,W,H)}
     ctx.globalAlpha=1;if(!RM)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
-$('sp-go').onclick=()=>{MU.was=1;musicStart();const sp=$('splash');if(RM||sp.classList.contains('dive')){splash(false);return}sp.classList.add('dive');try{tone(523,.5,'sine',.04);tone(392,.7,'sine',.04,.2)}catch(e){}setTimeout(()=>{splash(false);sp.classList.remove('dive')},2300)};
+$('sp-go').onclick=()=>{MU.was=1;musicStart();const sp=$('splash');if(RM||sp.classList.contains('dive')){splash(false);return}sp.classList.add('dive');try{tone(523,.5,'sine',.04);tone(392,.7,'sine',.04,.2)}catch(e){}setTimeout(()=>{splash(false);sp.classList.remove('dive')},2500)};
 $('show-sp').onclick=()=>splash(true);
 
 /* ---------- cloud ---------- */
