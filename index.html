@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-21.1">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-21.2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Страна Вопросов">
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -173,7 +173,7 @@ textarea.in{width:100%;min-height:84px;resize:vertical;margin-bottom:10px}
       <label for="energy" style="font-weight:600;display:block">Сколько у тебя сегодня энергии?</label>
       <input id="energy" type="range" min="1" max="10" step="1" style="width:100%;accent-color:var(--acc);height:40px">
       <div class="hint" id="energy-t"></div>
-      <div id="scr-box"></div>
+      <div id="scr-box"></div><div class="hint" id="scr-st" aria-live="polite"></div>
     </div>
     <div class="sec qsec">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Главные <i>квесты дня</i></h2><button class="btn sm ghost" id="minbtn" data-minday="1" type="button">Только главное</button></div>
@@ -2689,9 +2689,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tm],[data-
 
 /* ---------- экранное время (ручной ввод) ---------- */
 function scrHTML(D){const v=D.scr||{},o=(sel,k)=>{let h='<option value="">—</option>';for(let m=0;m<=840;m+=15)h+=`<option value="${m}"${sel===m?' selected':''}>${m?hm(m):'0'}</option>`;return `<select class="scrs" data-scr="${k}" aria-label="${k==='t'?'Экранное время за день':'Из них соцсети и развлечения'}">${h}</select>`};
-  return `<div class="scr"><div style="font-weight:600;margin-top:12px">📱 Экранное время сегодня</div><div class="hint" style="margin:2px 0 6px">Вечером загляни в Настройки → Экранное время. Включи там «Учёт на всех устройствах» — и iPhone покажет телефон и планшет вместе.</div>
+  return `<div class="scr"><div style="font-weight:600;margin-top:12px">📱 Экранное время сегодня</div><div class="hint" style="margin:2px 0 6px">Вечером сделай скриншот в Настройках → Экранное время (вкладка «День») и загрузи сюда — я сама найду цифры. Включи там «Учёт на всех устройствах», чтобы видеть телефон и планшет вместе.</div><label class="btn ghost sm" style="display:inline-flex;margin:0 0 8px;cursor:pointer">📷 Загрузить скриншот<input type="file" id="scr-file" accept="image/*" hidden></label>
   <div class="scr-r"><label>Всего${o(v.t??null,'t')}</label><label>Соцсети и видео${o(v.s??null,'s')}</label></div>
   <button class="row ntb${v.late?' on':''}" data-scrlate="1" type="button"><span class="ck${v.late?' on':''}"></span><span class="t">Сидела в телефоне после 23:00</span></button></div>`}
+/* ---------- экранное время: распознавание скриншота прямо на устройстве ---------- */
+const SCR_SOC=/(социальн\S*\s*сет\S*|развлечени\S*|social|entertainment)/i;
+const SCR_APPS=/(instagram|инстаграм|tiktok|тикток|threads|youtube|ютуб|telegram|телеграм|vk|вконтакте|pinterest|facebook|snapchat|twitter|netflix|twitch|reddit|likee|кинопоиск|okko|ivi|x\.com)/i;
+function scrDurs(str){const out=[],E='(?![a-zа-яё])',re=new RegExp('(\\d{1,2})\\s*(?:ч|h)\\.?\\s*(\\d{1,2})\\s*(?:мин|min|m)'+E+'|(\\d{1,2})\\s*(?:ч|h|hr|hrs)'+E+'\\.?|(\\d{1,3})\\s*(?:мин|min|m)'+E,'gi');let m;
+  while((m=re.exec(str))){const v=m[1]!=null?+m[1]*60+ +m[2]:m[3]!=null?+m[3]*60:+m[4];if(v>0&&v<=1440)out.push({v,i:m.index})}return out}
+function scrParse(text){const T=text.replace(/[|]/g,' ').replace(/\s+\n/g,'\n'),low=T.toLowerCase();
+  const week=/среднее|daily average|за неделю|this week|на этой неделе/i.test(T);
+  const all=scrDurs(T);if(!all.length)return null;
+  let total=Math.max(...all.map(x=>x.v));
+  if(week){const k=low.search(/среднее|daily average/);if(k>=0){const d=scrDurs(T.slice(k,k+80));if(d.length)total=d[0].v}}
+  const L=T.split('\n').map(x=>x.trim()).filter(Boolean),hits=[];let soc=0,how='';
+  const SOCG=new RegExp(SCR_SOC.source,'gi');
+  L.forEach((l,i)=>{const ms=[...l.matchAll(SOCG)];if(!ms.length)return;const same=scrDurs(l),next=L[i+1]&&!SCR_APPS.test(L[i+1])?scrDurs(L[i+1]):[];
+    const src=same.length>=ms.length?same:next.length>=ms.length?next:ms.length===1&&same.length?same:[];
+    ms.forEach((m,j)=>{const d=src[j];if(d&&d.v<total){soc+=d.v;hits.push(m[1])}})});
+  const durNear=i=>{const a=scrDurs(L[i]);if(a.length)return a[0].v;const b=L[i+1]?scrDurs(L[i+1]):[];return b.length&&!SCR_SOC.test(L[i+1])&&!SCR_APPS.test(L[i+1])?b[0].v:0};
+  if(hits.length)how='категории: '+[...new Set(hits.map(h=>h.toLowerCase().startsWith('соц')||h.toLowerCase().startsWith('soc')?'соцсети':'развлечения'))].join(', ');
+  else{L.forEach((l,i)=>{const m=l.match(SCR_APPS);if(m){const v=durNear(i);if(v&&v<total){soc+=v;hits.push(m[1])}}});if(hits.length)how='приложения: '+[...new Set(hits)].join(', ')}
+  if(week&&hits.length)soc=soc/7;return {t:Math.round(total/5)*5,s:hits.length?Math.round(Math.min(soc,total)/5)*5:null,week,how}}
+let scrTess=null;
+function scrLoadTess(){if(window.Tesseract)return Promise.resolve();if(scrTess)return scrTess;scrTess=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>{scrTess=null;no(new Error('Не загрузился распознаватель — проверь интернет'))};document.head.appendChild(sc)});return scrTess}
+async function scrOCR(file){const st=$('scr-st'),say=(t,c)=>{if(st){st.textContent=t;st.style.color=c||''}};
+  try{say('Загружаю распознавание… (в первый раз до минуты, потом быстрее)');await scrLoadTess();
+    const w=await Tesseract.createWorker(['rus','eng'],1,{logger:m=>{if(m.status==='recognizing text')say('Читаю скриншот… '+Math.round(m.progress*100)+'%')}});
+    const {data}=await w.recognize(file);await w.terminate();
+    const r=scrParse(data.text||'');if(!r){say('Не нашла на скриншоте время. Открой Настройки → Экранное время → «Все действия», вкладку «День», и сделай скриншот верхней части.','#ff8a9a');return}
+    const D=day();D.scr=D.scr||{};D.scr.t=r.t;if(r.s!=null)D.scr.s=r.s;if(!D.scra){D.scra=award(3,'soul');flyXP(D.scra)}commit();
+    say(`${r.week?'Похоже, это недельный отчёт — взяла среднее за день. ':''}Нашла: всего ${hm(r.t)}${r.s!=null?', соцсети и видео '+hm(r.s)+' ('+r.how+')':', соцсети не нашла — выбери вручную'}. Проверь и поправь, если что-то не так.`,'')}
+  catch(e){say('Не получилось распознать: '+(e.message||e),'#ff8a9a')}}
+document.addEventListener('change',e=>{if(e.target.id==='scr-file'&&e.target.files&&e.target.files[0]){scrOCR(e.target.files[0]);e.target.value=''}});
 function scrWeek(mon){const a=[];for(let i=0;i<7;i++){const D=S.days[addD(mon,i)];if(D&&D.scr&&D.scr.t!=null)a.push(D.scr)}return a}
 function rToday(){
   const D=day(),t=today();$('d-date').textContent=fmt(t);$('d-word').textContent=VIEWOFF?'Вчера':'Сегодня';document.body.classList.toggle('yview',!!VIEWOFF);
