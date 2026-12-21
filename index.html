@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-20.8">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-21.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Страна Вопросов">
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -37,6 +37,7 @@ body.minday #t-today>.sec:not(.qsec){display:none}body.minday #t-today .quote,bo
 .tmc{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;font:600 12px/1 inherit;padding:6px 9px;min-height:30px;min-width:40px;margin-left:6px;cursor:pointer}.tmc.off{color:var(--mute);opacity:.75}
 .ql-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.qload.near .ql-b i{background:#ffa24d}
 .sug{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}.sug input{width:20px;height:20px;margin-top:2px;flex:0 0 20px;accent-color:#e8c26a}.sug small{display:block;opacity:.65;font-size:12px}
+.scr-r{display:flex;gap:8px}.scr-r label{flex:1;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}.scrs{font:inherit;font-size:15px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px}
 </style>
 </head>
 <body>
@@ -172,6 +173,7 @@ textarea.in{width:100%;min-height:84px;resize:vertical;margin-bottom:10px}
       <label for="energy" style="font-weight:600;display:block">Сколько у тебя сегодня энергии?</label>
       <input id="energy" type="range" min="1" max="10" step="1" style="width:100%;accent-color:var(--acc);height:40px">
       <div class="hint" id="energy-t"></div>
+      <div id="scr-box"></div>
     </div>
     <div class="sec qsec">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Главные <i>квесты дня</i></h2><button class="btn sm ghost" id="minbtn" data-minday="1" type="button">Только главное</button></div>
@@ -2583,12 +2585,16 @@ function cheshire(mon){const w=weekStats(mon),p=weekStats(addD(mon,-7)),out=[];
   if(w.best&&w.best[1])out.push(`Самый сильный день — ${fmt(w.best[0])}. Что в нём было особенного? Это и есть твой рецепт.`);
   const miss=STATS.filter(s=>!w.st[s.k]).map(s=>s.n);if(miss.length&&miss.length<STATS.length)out.push(`Без внимания на этой неделе: ${miss.slice(0,3).join(', ')}.`);
   const neg=(w.mood.tired||0)+(w.mood.anxious||0)+(w.mood.sad||0),pos=(w.mood.happy||0)+(w.mood.excited||0)+(w.mood.calm||0);if(neg+pos>=3)out.push(neg>pos?'Тяжёлых дней больше, чем лёгких. На следующей неделе запланируй отдых так же серьёзно, как дела.':'Хороших дней больше — запиши, что их поддерживало.');
+  {const a=scrWeek(mon),b=scrWeek(addD(mon,-7));if(a.length>=3){const m=a.reduce((x,y)=>x+y.t,0)/a.length,pm=b.length?b.reduce((x,y)=>x+y.t,0)/b.length:0,late=a.filter(x=>x.late).length;
+    if(pm&&m>pm*1.2)out.push(`Экранного времени стало больше: ${hm(Math.round(m))} в день против ${hm(Math.round(pm))}. Это часто сигнал усталости или избегания трудной задачи — проверь, что именно хотелось отложить.`);
+    else if(pm&&m<pm*0.85)out.push(`Экранного времени меньше, чем неделей раньше (${hm(Math.round(m))} против ${hm(Math.round(pm))}) — освободилось время для жизни.`);
+    if(late>=3)out.push(`${late} вечера с телефоном после 23:00. Попробуй правило: телефон заряжается не у кровати.`)}}
   const nx=radarItems().filter(x=>x.dd>=0&&x.dd<=10);if(nx.length)out.push('Впереди: '+nx.slice(0,3).map(x=>x.n+' ('+fmt(x.d)+')').join(', ')+'.');
   return out}
 function weekHTML(){const t=today(),mon=monOf(t),sun=addD(mon,6),W=(S.wr=S.wr||{})[mon]||{},w=weekStats(mon),pw=S.wr[addD(mon,-7)];
   const show=new Date().getDay()===0||new Date().getDay()===6||W.a||W.b;
   return `<h2>Обзор <i>недели</i></h2><div class="hint">${fmt(mon)} — ${fmt(sun)}. Лучше всего — в воскресенье вечером, 10 минут.</div>
-  <div class="wst"><div><b>${w.xp}</b>опыта</div><div><b>${w.q}/${w.qp}</b>квестов</div><div><b>${w.h}</b>привычек</div><div><b>${w.j}</b>записей</div></div>
+  <div class="wst"><div><b>${w.xp}</b>опыта</div><div><b>${w.q}/${w.qp}</b>квестов</div><div><b>${w.h}</b>привычек</div><div><b>${w.j}</b>записей</div></div>${(()=>{const a=scrWeek(mon),b=scrWeek(addD(mon,-7));if(!a.length)return '';const m=Math.round(a.reduce((x,y)=>x+y.t,0)/a.length),pm=b.length?Math.round(b.reduce((x,y)=>x+y.t,0)/b.length):0,so=a.filter(x=>x.s!=null),sm=so.length?Math.round(so.reduce((x,y)=>x+y.s,0)/so.length):null,late=a.filter(x=>x.late).length;return `<div class="hint" style="margin:8px 0 0">📱 Экранное время: в среднем <b>${hm(m)}</b> в день${pm?` (неделей раньше ${hm(pm)})`:''}${sm!=null?`, из них соцсети и видео ~${hm(sm)}`:''}${late?` · после 23:00 — ${late} ${late===1?'вечер':late<5?'вечера':'вечеров'}`:''}.</div>`})()}
   ${pw&&pw.p&&pw.p.some(Boolean)?`<div class="hint" style="margin:8px 0 0">Приоритеты, которые ты ставила на эту неделю: <b>${pw.p.filter(Boolean).map(esc).join(' · ')}</b></div>`:''}
   <div class="chs"><b>Взгляд Чеширского Кота</b>${cheshire(mon).map(s=>`<p>${s}</p>`).join('')||'<p>Неделя только началась — загляни сюда в выходные.</p>'}</div>
   ${show?'':'<div class="hint">Поля для разбора откроются в субботу и воскресенье, но можно и сейчас:</div>'}
@@ -2598,7 +2604,7 @@ function weekHTML(){const t=today(),mon=monOf(t),sun=addD(mon,6),W=(S.wr=S.wr||{
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${W.done?'<span class="chip">Обзор сделан ✓</span>':'<button class="btn sm" data-wrd="1">Завершить обзор · +40 XP</button>'}<button class="btn ghost sm" data-wrc="1">Скопировать для разбора с Claude</button></div>
   <details class="why"><summary>Почему это работает</summary>Регулярная рефлексия закрепляет опыт: в исследовании Di Stefano, Gino, Pisano и Staats (2014) 15 минут письменного разбора в день улучшали результаты на ~20% по сравнению с той же практикой без разбора. Вопрос «что мешало на самом деле» переводит неудачу из «я плохая» в задачу, которую можно решить (Dweck — установка на рост).</details>`}
 function weekText(){const mon=monOf(today()),W=(S.wr||{})[mon]||{},w=weekStats(mon);
-  return `Обзор моей недели ${fmt(mon)}–${fmt(addD(mon,6))}\nОпыт: ${w.xp}; квесты ${w.q}/${w.qp}; привычек отмечено ${w.h}; записей в дневнике ${w.j}; средняя энергия ${w.ea?w.ea.toFixed(1):'—'}; настроения: ${Object.entries(w.mood).map(([k,v])=>MOODS[k].n+' ×'+v).join(', ')||'—'}\nЧто получилось: ${W.a||'—'}\nЧто не пошло: ${W.b||'—'}\nПриоритеты на следующую неделю: ${(W.p||[]).filter(Boolean).join('; ')||'—'}\nРадар сроков: ${radarItems().filter(x=>x.dd>=0).slice(0,5).map(x=>x.n+' — '+fmt(x.d)).join('; ')||'—'}\n\nРазбери мою неделю как психолог-коуч: закономерности, что поддержать, что изменить, и предложи 3 главных дела на понедельник.`}
+  return `Обзор моей недели ${fmt(mon)}–${fmt(addD(mon,6))}\nОпыт: ${w.xp}; квесты ${w.q}/${w.qp}; привычек отмечено ${w.h}; записей в дневнике ${w.j}; средняя энергия ${w.ea?w.ea.toFixed(1):'—'}; экранное время по дням: ${scrWeek(mon).map(x=>hm(x.t)+(x.s!=null?' (соцсети '+hm(x.s)+')':'')+(x.late?' + после 23:00':'')).join(', ')||'—'}; настроения: ${Object.entries(w.mood).map(([k,v])=>MOODS[k].n+' ×'+v).join(', ')||'—'}\nЧто получилось: ${W.a||'—'}\nЧто не пошло: ${W.b||'—'}\nПриоритеты на следующую неделю: ${(W.p||[]).filter(Boolean).join('; ')||'—'}\nРадар сроков: ${radarItems().filter(x=>x.dd>=0).slice(0,5).map(x=>x.n+' — '+fmt(x.d)).join('; ')||'—'}\n\nРазбери мою неделю как психолог-коуч: закономерности, что поддержать, что изменить, и предложи 3 главных дела на понедельник.`}
 function patterns(){const t=today(),days=[];for(let i=0;i<60;i++){const d=addD(t,-i),D=S.days[d];if(D&&(D.e||D.mood))days.push([d,D])}
   const out=[],need=Math.max(0,10-days.length);
   const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
@@ -2612,6 +2618,14 @@ function patterns(){const t=today(),days=[];for(let i=0;i<60;i++){const d=addD(t
   const wd={};for(let i=0;i<60;i++){const d=addD(t,-i);if(i===0)continue;const k=pd(d).getDay();(wd[k]=wd[k]||[]).push(S.days[d]?.xp||0)}
   const W=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'],ok=Object.entries(wd).filter(([,a])=>a.length>=3&&a.some(Boolean)).map(([k,a])=>[+k,avg(a)]).sort((a,b)=>b[1]-a[1]);
   if(ok.length>=5&&ok[0][1]>0)out.push({s:.3,t:`Самый продуктивный день недели — <b>${W[ok[0][0]]}</b>, самый тихий — <b>${W[ok[ok.length-1][0]]}</b>. Ставь трудное на сильные дни.`});
+  {const sd=[];for(let i=1;i<60;i++){const d=addD(t,-i),D=S.days[d],N=S.days[addD(d,1)];if(D&&D.scr&&D.scr.t!=null)sd.push({t:D.scr.t,s:D.scr.s,late:D.scr.late,ne:N&&N.e,mood:D.mood})}
+    if(sd.length>=6){const md=Math.round(sd.reduce((x,y)=>x+y.t,0)/sd.length/15)*15,hi=sd.filter(x=>x.t>md),lo=sd.filter(x=>x.t<=md);
+      const he=hi.filter(x=>x.ne).map(x=>x.ne),le=lo.filter(x=>x.ne).map(x=>x.ne);
+      if(he.length>=3&&le.length>=3){const df=avg(le)-avg(he);if(Math.abs(df)>=0.7)out.push({s:Math.abs(df)/2+.2,t:df>0?`После дней, когда экранного времени больше ${hm(md)}, энергия на следующий день в среднем <b>${avg(he).toFixed(1)}</b>, а после более «тихих» — <b>${avg(le).toFixed(1)}</b>.`:`Интересно: после дней с большим экранным временем энергия даже выше (${avg(he).toFixed(1)} против ${avg(le).toFixed(1)}) — значит, дело не в часах, а в том, на что они уходят.`})}
+      const hm2=hi.filter(x=>x.mood).map(x=>MSC[x.mood]>0?1:0),lm=lo.filter(x=>x.mood).map(x=>MSC[x.mood]>0?1:0);
+      if(hm2.length>=3&&lm.length>=3){const df=avg(lm)-avg(hm2);if(Math.abs(df)>=0.2)out.push({s:Math.abs(df)*2,t:`В дни с экранным временем больше ${hm(md)} хорошее настроение было в <b>${Math.round(avg(hm2)*100)}%</b> случаев, в остальные — в <b>${Math.round(avg(lm)*100)}%</b>.`})}
+      const ly=sd.filter(x=>x.late&&x.ne).map(x=>x.ne),ln=sd.filter(x=>!x.late&&x.ne).map(x=>x.ne);
+      if(ly.length>=3&&ln.length>=3){const df=avg(ln)-avg(ly);if(df>=0.7)out.push({s:df/2+.3,t:`Когда ты сидишь в телефоне после 23:00, на следующий день энергия <b>${avg(ly).toFixed(1)}</b> против <b>${avg(ln).toFixed(1)}</b>. Телефон за 30–60 минут до сна — самый дешёвый способ вернуть себе утро.`})}}}
   const es=days.filter(([,D])=>D.e&&D.mood);if(es.length>=6){const lo=es.filter(([,D])=>D.e<=4),hi=es.filter(([,D])=>D.e>=7);if(lo.length>=3&&hi.length>=3){const a=avg(lo.map(([,D])=>MSC[D.mood])),b=avg(hi.map(([,D])=>MSC[D.mood]));if(b-a>=1)out.push({s:.4,t:'Настроение заметно идёт за энергией: в дни низкой энергии оно почти всегда ниже. Значит, сон, еда и отдых — не «потом», а основа.'})}}
   return {out:out.sort((a,b)=>b.s-a.s).slice(0,5),need,n:days.length}}
 function patHTML(){const P=patterns();
@@ -2625,7 +2639,7 @@ function plannerJobs(){const N=S.ntf||{dl:1,ev:0,wk:1},L=[],now=Date.now(),at=(d
   if(N.dl){S.todos.forEach(x=>{if(!x.done&&x.due)[7,3,1].forEach(k=>L.push({id:'dl:'+x.id+':'+k,at:at(addD(x.due,-k),10),title:k===1?'⏰ Завтра срок':'⏳ Через '+plD(k),body:x.n,kind:'dl'}))});
     S.bosses.forEach(b=>{if(!b.won&&b.d)[7,3,1].forEach(k=>L.push({id:'bd:'+b.id+':'+k,at:at(addD(b.d,-k),10),title:'⚔ Цель: '+(k===1?'завтра срок':'через '+plD(k)),body:bName(b),kind:'dl'}))})}
   if(N.wk){const sun=addD(monOf(t),6);[sun,addD(sun,7)].forEach(d=>L.push({id:'wk:'+d,at:at(d,19),title:'🗝 Обзор недели',body:'10 минут: что получилось, что мешало, 3 приоритета. Чеширский Кот уже подсчитал итоги.',kind:'wk'}))}
-  if(N.ev){for(let i=0;i<4;i++){const d=addD(t,i);if(S.days[d]&&S.days[d].ev)continue;L.push({id:'ev:'+d,at:at(d,22,30),title:'🌙 Как прошёл день?',body:'Отметь квесты и настроение — минута, и серия цела.',kind:'ev'})}}
+  if(N.ev){for(let i=0;i<4;i++){const d=addD(t,i);if(S.days[d]&&S.days[d].ev)continue;L.push({id:'ev:'+d,at:at(d,22,30),title:'🌙 Как прошёл день?',body:'Отметь квесты, настроение и экранное время — минута, и серия цела.',kind:'ev'})}}
   return L}
 /* ---------- время на дела и шаги к целям ---------- */
 const TMV=[0,5,10,15,20,30,45,60,90,120,180];
@@ -2672,13 +2686,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tm],[data-
   if(k.sugc){const B=S.bosses.find(x=>x.id===k.sugc);B&&stepClaude(B);return}
   if(k.sugadd&&GSTEP){const B=S.bosses.find(x=>x.id===GSTEP.id);if(!B)return;const sel=[...document.querySelectorAll('[data-sugi]')].filter(x=>x.checked).map(x=>GSTEP.I[+x.dataset.sugi]);sel.forEach(x=>B.steps.push({id:uid(),t:x.t,done:0,a:0,due:x.due||''}));openB.add(B.id);closedB.delete(B.id);document.getElementById('pr-ov').classList.remove('on');toast('Добавлено шагов: '+sel.length,'Первый — самый маленький. Начни с него');commit();return}
   if(k.sugp){const B=S.bosses.find(x=>x.id===k.sugp),v=(document.getElementById('sug-paste')||{}).value||'';if(!B)return;const L=v.split('\n').map(x=>x.replace(/\*\*/g,'').replace(/^\s*(\d+[.)]|[-–—•*])\s*/,'').trim()).filter(x=>x.length>2).slice(0,15);if(!L.length)return;L.forEach(x=>B.steps.push({id:uid(),t:x,done:0,a:0,due:''}));openB.add(B.id);closedB.delete(B.id);document.getElementById('pr-ov').classList.remove('on');toast('Добавлено шагов: '+L.length,'');commit()}});
+
+/* ---------- экранное время (ручной ввод) ---------- */
+function scrHTML(D){const v=D.scr||{},o=(sel,k)=>{let h='<option value="">—</option>';for(let m=0;m<=840;m+=15)h+=`<option value="${m}"${sel===m?' selected':''}>${m?hm(m):'0'}</option>`;return `<select class="scrs" data-scr="${k}" aria-label="${k==='t'?'Экранное время за день':'Из них соцсети и развлечения'}">${h}</select>`};
+  return `<div class="scr"><div style="font-weight:600;margin-top:12px">📱 Экранное время сегодня</div><div class="hint" style="margin:2px 0 6px">Вечером загляни в Настройки → Экранное время. Включи там «Учёт на всех устройствах» — и iPhone покажет телефон и планшет вместе.</div>
+  <div class="scr-r"><label>Всего${o(v.t??null,'t')}</label><label>Соцсети и видео${o(v.s??null,'s')}</label></div>
+  <button class="row ntb${v.late?' on':''}" data-scrlate="1" type="button"><span class="ck${v.late?' on':''}"></span><span class="t">Сидела в телефоне после 23:00</span></button></div>`}
+function scrWeek(mon){const a=[];for(let i=0;i<7;i++){const D=S.days[addD(mon,i)];if(D&&D.scr&&D.scr.t!=null)a.push(D.scr)}return a}
 function rToday(){
   const D=day(),t=today();$('d-date').textContent=fmt(t);$('d-word').textContent=VIEWOFF?'Вчера':'Сегодня';document.body.classList.toggle('yview',!!VIEWOFF);
   $('ydbar').innerHTML=VIEWOFF?`<div class="yd on"><span>Ты отмечаешь <b>вчерашний день</b>. Всё, что отметишь, засчитается во вчера.</span><button class="btn sm" data-yd="0">Вернуться в сегодня</button></div>`:`<div class="yd"><span>Не успела отметить что-то вчера?</span><button class="btn ghost sm" data-yd="1">Отметить вчера</button></div>`;
   const nb=S.bosses.filter(b=>!b.won&&b.d).map(b=>[b,dif(b.d,t)]).sort((a,b)=>a[1]-b[1])[0];
   {const fl=netData().list.filter(a=>a.c>=2&&a.ago>=3&&a.ago<=21).sort((a,b)=>b.c-a.c).slice(0,3);$('d-fade').textContent=fl.length?'Гаснут нейронные связи: '+fl.map(a=>a.n+' ('+a.ago+' дн.)').join(', ')+' — верни их сегодня':''}
   $('d-deadline').textContent=nb?(nb[1]>=0?'Ближайший срок цели: '+bName(nb[0])+' — через '+nb[1]+' дн.':'Срок цели «'+bName(nb[0])+'» прошёл — обнови дату'):'';
-  $('energy').value=D.e||5;energyText(D.e);
+  $('energy').value=D.e||5;{const sb=$('scr-box');if(sb&&!(document.activeElement&&document.activeElement.tagName==='SELECT'&&sb.contains(document.activeElement)))sb.innerHTML=scrHTML(D)};energyText(D.e);
   $('moods').innerHTML=Object.entries(MOODS).map(([k,m])=>`<button class="mood${D.mood===k?' on':''}" data-mood="${k}" aria-label="${m.n}"><span class="mf">${chibiFace(k)}</span><small>${m.n}</small></button>`).join('');
   {const un=revItems(),h=new Date().getHours();$('rev-hint').textContent=un.length&&h>=18&&!D.rev?'Вечер: не сделано '+un.length+' — давай разберём, что помешало, без самокритики':''}
   $('quests').innerHTML=questsHTML(D);$('qload').innerHTML=D.min?'':qLoadHTML(D);$('tmr-box').innerHTML=D.min||VIEWOFF?'':tmrHTML();$('radar').innerHTML=radarHTML();document.body.classList.toggle('minday',!!D.min);
@@ -2813,6 +2834,7 @@ document.addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest(
 document.addEventListener('click',e=>{requestAnimationFrame(()=>{const b=e.target.closest&&e.target.closest('button.ck');if(b){const key=Object.keys(b.dataset)[0];const n=key&&document.querySelector(`button.ck[data-${key}="${CSS.escape(b.dataset[key])}"]`);if(n&&n.classList.contains('on'))n.classList.add('pop')}if(hitB){const x=document.querySelector(`[data-bx="${CSS.escape(hitB)}"]`);x&&x.closest('.boss')?.classList.add('hit');hitB=''}if(nzId){const I=neuroInfo(nzId),cs=celS;nzId='';celS=null;neuroFx(I);if(cs)celebrate(whoFor(cs.n,cs.s),cs.n)}})});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=b.dataset,D=day();
+  if(k.scrlate){const D=day();D.scr=D.scr||{};D.scr.late=D.scr.late?0:1;commit();return}
   if(k.accban){S.accBanOff=1;commit();return}
   if(k.minday){D.min=D.min?0:1;if(D.min)toast('Только главное','Одно дело — и день засчитан');commit();return}
   if(k.tmr!=null){S.tmrOpen=k.tmr==='1';commit();return}
@@ -2897,6 +2919,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.fm){const[id,k]=t.dataset.fm.split('|');S.fam[id][k]=t.value.trim();save();return}
+  if(t.dataset.scr){const D=day();D.scr=D.scr||{};D.scr[t.dataset.scr]=t.value===''?null:+t.value;if(!D.scra&&D.scr.t!=null){D.scra=award(3,'soul');flyXP(D.scra)}commit();return}
   if(t.dataset.qm!=null){day().q[+t.dataset.qm].m=+t.value;commit();return}
   if(t.dataset.qw!=null){day().q[+t.dataset.qw].w=t.value.trim();save();return}
   if(t.dataset.tq!=null){day(addD(today(),1)).q[+t.dataset.tq].t=t.value;save();return}
