@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-22.2">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-22.3">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Страна Вопросов">
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -46,6 +46,8 @@ body.minday #t-today>.sec:not(.qsec){display:none}body.minday #t-today .quote,bo
 #qf-box select,#qf-box input{width:100%;box-sizing:border-box;margin-top:6px}.qf-p{margin-top:8px;font-size:14px}.qf-p .bar{margin-top:4px}
 .bps-old{padding:10px 0;border-bottom:1px solid var(--line)}.bps-old p{margin:4px 0 0;font-size:14px;white-space:normal}
 #bps-box textarea{width:100%;box-sizing:border-box}
+.sugs .sug-c{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}.sug-c h3{margin:6px 0 0;font-size:17px}.sug-st{margin:6px 0 0;padding-left:20px;font-size:14px}.sug-st small{opacity:.65}
+.chip.warn{border-color:#ffa24d;color:#ffb877}
 </style>
 </head>
 <body>
@@ -242,6 +244,7 @@ textarea.in{width:100%;min-height:84px;resize:vertical;margin-bottom:10px}
   </style>
   <section class="tab" id="t-goals">
     <div class="quote">“Why, sometimes I’ve believed as many as six impossible things before breakfast.”<span>«Иногда я успевала поверить в шесть невозможных вещей ещё до завтрака». Белая Королева</span></div>
+    <div id="sug-box"></div>
     <div class="sec" id="qf-box"></div>
     <div class="sec">
       <h2>Шесть невозможных <i>вещей</i></h2>
@@ -2287,14 +2290,14 @@ function accStart(app,inc){GACC.app=app;GACC.inc=inc;if(!accAvail()){GACC.tok=''
 const NB={rows:[],map:{}};
 async function nbSync(){if(!PAIR.cfg)return;try{const rows=await sb('push_jobs?select=id,kind,title&who=eq.'+PAIR.me+'&at=lte.'+encodeURIComponent(new Date().toISOString())+'&order=at.desc&limit=60');NB.rows=Array.isArray(rows)?rows.filter(r=>r.kind!=='test'):[];nbPaint()}catch(e){}}
 function nbUnread(){const seen=new Set(NB.seen()||[]);return NB.rows.filter(r=>!seen.has(r.id))}
-function nbCount(tab){return nbUnread().filter(r=>NB.map[r.kind]===tab).length}
+function nbCount(tab){return nbUnread().filter(r=>NB.map[r.kind]===tab).length+((NB.extra||{})[tab]||0)}
 function nbMark(tab){const un=nbUnread().filter(r=>NB.map[r.kind]===tab);if(!un.length)return;const s=NB.seen()||[];NB.setSeen([...un.map(r=>r.id),...s].slice(0,200));nbPaint()}
 function nbPaint(){try{NB.paint()}catch(e){}const n=nbUnread().filter(r=>NB.map[r.kind]).length;try{if('setAppBadge' in navigator)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});if(window.caches)caches.open('nb').then(c=>c.put('/nb-count',new Response(String(n)))).catch(()=>{})}catch(e){}}
 
 NB.map={act:'us',ok:'us',msg:'us',dl:'today',ev:'today',wk:'journal'};NB.seen=()=>S.ntSeen;NB.setSeen=a=>{S.ntSeen=a;save()};
 NB.paint=()=>{document.querySelectorAll('nav button[data-t]').forEach(b=>{const n=nbCount(b.dataset.t);let i=b.querySelector('.nb');if(!n){i&&i.remove();return}if(!i){i=document.createElement('b');i.className='nb';b.style.position='relative';b.appendChild(i)}i.textContent=n>9?'9+':n})};
 GACC.onUpdate=()=>{try{const x=document.getElementById('acc-box');if(x&&!(document.activeElement&&x.contains(document.activeElement)))x.innerHTML=accCard();const y=document.getElementById('acc-ban');if(y)y.innerHTML=accOn()||!accAvail()||S.accBanOff?'':`<div class="acc-card" style="display:flex;gap:10px;align-items:center"><span style="flex:1">☁ Войди в аккаунт — и прогресс будет одинаковым на телефоне и планшете</span><button class="btn sm" data-acc="f-reg">Войти</button><button class="x" data-accban="1" aria-label="Скрыть">×</button></div>`}catch(e){}};
-accStart('planner',/^(ag-|pair-)/);
+accStart('planner',/^(ag-|pair-)/);setTimeout(()=>{try{sugSync()}catch(e){}},1500);setInterval(()=>{try{sugSync()}catch(e){}},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)try{sugSync()}catch(e){}});
 PAIR.me='alisa';PAIR.jobs=plannerJobs;PAIR.pn='Денис';PAIR.onCredit=a=>{const p=(PACT[a.act]||[])[2]||10;famBump('denis',2);const x=award(p,'rel');try{flyXP(x)}catch(e){}commit();try{celebrate([FAM.find(z=>z.id==='denis')],'')}catch(e){}};PAIR.toast=(a,b)=>toast(a,b);
 PAIR.status=()=>{const d=day(),q=(d.q||[]).filter(x=>x.t);return{name:'Алиса',lvl:lvl(S.xp||0),today:[q.filter(x=>x.done).length,q.length],mood:d.mood&&MOODS[d.mood]?MOODS[d.mood].n:'',note:S.prioT||''}};
 PAIR.onUpdate=()=>{if(tab==='us')rUs();const a=AG&&AG.denis,p=PAIR.partner;if(a&&p&&p.data&&p.data.today&&Math.random()<.5){const th=a.el.querySelector('.think');th&&sayIn(th,'Сегодня: '+p.data.today[0]+' из '+p.data.today[1]+(p.data.mood?' · '+p.data.mood:''),3200)}};
@@ -2827,6 +2830,28 @@ function bpsHTML(){const t=today(),oc=bpsOcc(t),L=S.bps||(S.bps={}),cur=oc?L[oc.
   ${oc?`<div style="font-weight:600;margin:8px 0 4px">Письмо — ${oc.n}</div><textarea class="in" rows="7" data-bps="${oc.k}" placeholder="Дорогая Алиса, сейчас ${pd(t).getFullYear()+10} год…">${esc(cur&&cur.t||'')}</textarea>${cur&&cur.t&&!cur.x?`<button class="btn sm" data-bpsd="${oc.k}">Письмо готово · +40 XP</button>`:cur&&cur.x?'<span class="chip">Письмо написано ✓</span>':''}`:`<div class="hint" style="margin-top:8px">Следующее письмо — ${nextTxt()}. Напомню уведомлением.</div>`}
   ${keys.length?`<details style="margin-top:10px"><summary class="btn ghost sm" style="display:inline-block;list-style:none">Перечитать прошлые письма (${keys.length})</summary>${keys.map(k=>`<div class="bps-old"><b>${k.startsWith('ny')?'Новый год '+k.slice(2):'День рождения '+k.slice(2)}</b><p>${esc(L[k].t).replace(/\n/g,'<br>')}</p></div>`).join('')}</details>`:''}
   <details class="why"><summary>Почему это работает</summary>Упражнение «Лучшее возможное Я» (Laura King, 2001) — одно из самых изученных в позитивной психологии: метаанализы показывают, что оно повышает оптимизм и помогает яснее увидеть свои цели. Перечитывая прошлые письма, ты замечаешь, что для тебя остаётся важным год за годом — это и есть твои настоящие ценности.</details>`}
+/* ---------- предложения Чеширского Кота (Claude) и проверка целей ---------- */
+let SUGS=[];
+async function sugSync(){if(!GACC.tok)return;try{const r=await accRpc('acc_sugs',{p_token:GACC.tok,p_app:'planner'});if(Array.isArray(r)){SUGS=r;NB.extra={goals:r.length};try{nbPaint()}catch(e){}const b=$('sug-box');if(b)b.innerHTML=sugHTML()}}catch(e){}}
+const SUGK={goal:'Новая цель',habit:'Привычка',todo:'Дело',focus:'Фокус квартала',tip:'Совет'};
+function sugHTML(){if(!SUGS.length)return '';
+  return `<div class="sec sugs"><h2>Предложения <i>Чеширского Кота</i></h2><div class="hint">Кот собрал это из того, что знает о тебе и твоих планах. Принимай только то, что откликается: цель работает, только если она твоя.</div>`+
+  SUGS.map(x=>{const p=x.payload||{};return `<div class="sug-c"><span class="chip">${SUGK[x.kind]||'Идея'}</span><h3>${esc(x.title)}</h3>${x.why?`<p class="hint" style="margin:4px 0 0">${esc(x.why)}</p>`:''}
+    ${p.steps&&p.steps.length?`<ol class="sug-st">${p.steps.map(s=>`<li>${esc(s.t)}${s.due?` <small>${fmt(s.due)}</small>`:''}</li>`).join('')}</ol>`:''}${p.d?`<div class="hint" style="margin:4px 0 0">Срок: ${fmt(p.d)}</div>`:''}${p.f?`<div class="hint" style="margin:4px 0 0">${p.f>=7?'Каждый день':p.f+' раз в неделю'}${p.hint?' · '+esc(p.hint):''}</div>`:''}
+    <div class="pr-row"><button class="pr-btn" data-sgo="${x.id}">${x.kind==='tip'?'Понятно':'Принять'}</button>${x.kind==='tip'?'':`<button class="pr-link" data-sgl="${x.id}">Не сейчас</button><button class="pr-link" data-sgn="${x.id}">Не моё</button>`}</div></div>`}).join('')+'</div>'}
+function sugApply(x){const p=x.payload||{},t=today();
+  if(x.kind==='goal'){const dr=p.dream?S.dreams.find(d=>nkey(d.n).includes(nkey(p.dream))):null;const b={id:uid(),n:p.n||x.title,s:p.s||'career',d:p.d||'',dr:dr?[dr.id]:[],pr:p.pr||2,priv:0,won:'',note:x.why||'',steps:(p.steps||[]).map(s=>({id:uid(),t:s.t,done:0,a:0,due:s.due||''}))};S.bosses.unshift(b);openB.add(b.id);return 'Цель добавлена'}
+  if(x.kind==='habit'){S.habits.unshift({id:uid(),n:p.n||x.title,s:p.s||'soul',ph:'on',f:p.f||7,hint:p.hint||''});return 'Привычка добавлена'}
+  if(x.kind==='todo'){S.todos.push({id:uid(),n:p.n||x.title,s:p.s||'mind',ss:[],due:p.due||t,done:0,a:0,dd:'',m:p.m||0});return 'Дело добавлено'}
+  if(x.kind==='focus'){const c=qInfo(t),Q=c.left<=14?qInfo(addD(t,c.left+1)):c,ids=(p.goals||[]).map(n=>{const b=S.bosses.find(b=>!b.won&&nkey(b.n).includes(nkey(n)));return b&&b.id}).filter(Boolean);(S.qf=S.qf||{})[Q.k]={g:ids.slice(0,2),why:p.why||''};return 'Фокус квартала выбран'}
+  return 'Принято'}
+async function sugAnswer(id,st){const x=SUGS.find(s=>s.id===id);if(!x)return;let msg='';if(st==='ok'){msg=sugApply(x);commit()}SUGS=SUGS.filter(s=>s.id!==id);NB.extra={goals:SUGS.length};nbPaint();const b=$('sug-box');if(b)b.innerHTML=sugHTML();if(msg)toast(msg,'');try{await accRpc('acc_sug_set',{p_token:GACC.tok,p_id:id,p_status:st})}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sgo],[data-sgl],[data-sgn]');if(!b)return;const k=b.dataset;if(k.sgo)sugAnswer(k.sgo,'ok');else if(k.sgl)sugAnswer(k.sgl,'later');else sugAnswer(k.sgn,'no')});
+function goalCheck(b){if(b.won)return [];const t=today(),out=[],open=b.steps.filter(s=>!s.done);
+  if(!b.d)out.push('нет срока');if(!b.steps.length)out.push('нет шагов');else if(open.length&&!open.some(s=>s.due&&s.due<=addD(t,7)))out.push('нет шага на эту неделю');
+  if(!(b.dr||[]).length)out.push('не связана с мечтой');return out}
+function goalsOverview(){const act=S.bosses.filter(b=>!b.won),hi=act.filter(b=>(b.pr||2)===1).length,noWeek=act.filter(b=>goalCheck(b).includes('нет шага на эту неделю')||goalCheck(b).includes('нет шагов')).length;
+  if(act.length<=6)return '';return `<div class="hint" style="margin:8px 0 0">Сейчас активных целей: <b>${act.length}</b>, у ${noWeek} из них нет шага на ближайшую неделю. Исследования целеполагания говорят одно: много одновременных целей конкурируют за силы. Оставь в работе фокус квартала и то, что горит по сроку, остальным поставь приоритет «потом» — они никуда не денутся.</div>`}
 function rToday(){
   const D=day(),t=today();$('d-date').textContent=fmt(t);$('d-word').textContent=VIEWOFF?'Вчера':'Сегодня';document.body.classList.toggle('yview',!!VIEWOFF);
   $('ydbar').innerHTML=VIEWOFF?`<div class="yd on"><span>Ты отмечаешь <b>вчерашний день</b>. Всё, что отметишь, засчитается во вчера.</span><button class="btn sm" data-yd="0">Вернуться в сегодня</button></div>`:`<div class="yd"><span>Не успела отметить что-то вчера?</span><button class="btn ghost sm" data-yd="1">Отметить вчера</button></div>`;
@@ -2853,12 +2878,12 @@ function rGoals(){
   const t=today();
   $('dreams').innerHTML=S.dreams.map(d=>{const bs=S.bosses.filter(b=>b.dr.includes(d.id)),p=bs.length?bs.reduce((a,b)=>a+bProg(b),0)/bs.length:0;
     return `<div class="dream"><div style="display:flex;gap:8px;align-items:start"><h3 style="flex:1">${esc(d.n)}</h3><button class="x" data-dx="${d.id}" aria-label="Удалить мечту">×</button></div>${d.sub?`<div class="hint" style="margin:4px 0 0">${esc(d.sub)}</div>`:''}<div class="bar"><i style="width:${(p*100).toFixed(0)}%"></i></div><div class="chips">${bs.map(b=>`<span class="chip">${esc(bName(b))}</span>`).join('')||'<span class="hint" style="margin:0">Свяжи с ней цель — и путь начнётся</span>'}</div>${dreamMapHTML(d)}</div>`}).join('');
-  {const q=$('qf-box');if(q&&!(document.activeElement&&q.contains(document.activeElement)))q.innerHTML=qfHTML()}
+  {const q=$('qf-box');if(q&&!(document.activeElement&&q.contains(document.activeElement)))q.innerHTML=qfHTML()+goalsOverview();const sb=$('sug-box');if(sb)sb.innerHTML=sugHTML()}
   $('boss-dr').innerHTML='<option value="">Без связи с мечтой</option>'+S.dreams.map(d=>`<option value="${d.id}">${esc(d.n)}</option>`).join('');
   const act=S.bosses.filter(b=>!b.won),won=S.bosses.filter(b=>b.won);
   const card=b=>{const left=b.steps.filter(s=>!s.done).length,tot=b.steps.length||1,dd=b.d?dif(b.d,t):null,hid=b.priv&&!shown.has(b.id);
     const sc=SUC[b.s]?'#e0466a':'var(--ink)',pip=`${left}<i>${SU[b.s]||''}</i>`;return `<div class="boss${b.won?' won':''}" style="--sc:${sc}"><span class="pip tl">${pip}</span><span class="pip br">${pip}</span><div style="display:flex;gap:8px;align-items:start"><h3 style="flex:1">${esc(bName(b))}</h3>${b.priv?`<button class="btn ghost sm" data-pv="${b.id}">${hid?'Показать':'Скрыть'}</button>`:''}<button class="x" data-bx="${b.id}" aria-label="Удалить цель">×</button></div>
-    <div class="meta"><span class="chip" style="border-color:${SM[b.s].c}">${sp(b).map(k=>SM[k].n).join(' + ')}</span><span class="chip">${b.won?'Повержен '+fmt(b.won):dd===null?'Без срока':dd>=0?'Срок: '+fmt(b.d)+' · '+dd+' дн.':'Срок прошёл'}</span><span class="chip">HP ${left}/${b.steps.length}</span>${b.won?'':`<select class="chip" data-bp="${b.id}" aria-label="Приоритет">${[1,2,3].map(p=>`<option value="${p}"${(b.pr||2)===p?' selected':''}>${PRN[p]}</option>`).join('')}</select>`}</div>
+    <div class="meta"><span class="chip" style="border-color:${SM[b.s].c}">${sp(b).map(k=>SM[k].n).join(' + ')}</span><span class="chip">${b.won?'Повержен '+fmt(b.won):dd===null?'Без срока':dd>=0?'Срок: '+fmt(b.d)+' · '+dd+' дн.':'Срок прошёл'}</span><span class="chip">HP ${left}/${b.steps.length}</span>${goalCheck(b).map(w=>`<span class="chip warn">⚠ ${w}</span>`).join('')}${b.won?'':`<select class="chip" data-bp="${b.id}" aria-label="Приоритет">${[1,2,3].map(p=>`<option value="${p}"${(b.pr||2)===p?' selected':''}>${PRN[p]}</option>`).join('')}</select>`}</div>
     ${b.note&&!hid?`<div class="hint">${esc(b.note)}</div>`:''}${hid||b.won?'':`<div style="margin:-2px 0 8px">${spUI('g',b)}</div>`}
     <div class="hp"><i style="width:${left/tot*100}%"></i></div>
     ${hid?'':`<details data-bo="${b.id}"${openB.has(b.id)||(!closedB.has(b.id)&&(b.pr||2)===1)?' open':''} style="margin-top:8px"><summary class="hint" style="margin:0">Шаги · ${b.steps.length-left} из ${b.steps.length} сделано</summary>`}${hid?'':b.steps.map(s=>{const od=s.due&&!s.done&&s.due<t;return `<div class="row${s.done?' done':''}"><button class="ck${s.done?' on':''}" data-st="${b.id}:${s.id}" aria-label="Шаг выполнен"></button><span class="t">${esc(s.t)}<small class="${od?'bad':''}">${od?'просрочено · ':''}<input type="date" class="dt" data-sdd="${b.id}:${s.id}" value="${s.due||''}" aria-label="Срок шага"></small></span><button class="x" data-stx="${b.id}:${s.id}" aria-label="Удалить шаг">×</button></div>`}).join('')}
