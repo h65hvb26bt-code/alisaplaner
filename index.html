@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-skin="plum">
 <head>
-<meta charset="utf-8"><meta name="app-version" content="2026-12-21.2">
+<meta charset="utf-8"><meta name="app-version" content="2026-12-22.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Алиса: игра в жизнь</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Страна Вопросов">
 <meta name="claude:search" content="A gamified personal life planner in a dreamy plum glass style, like an RPG for real life. The player earns XP and coins for habits, daily main quests, dated tasks, journal entries and defeating yearly goals shown as bosses with HP bars, all linked to long-term dreams. It has a habit ladder for adding habits one at a time, levels with Wonderland-style titles, streaks, a life balance wheel, achievements, a reward shop and an ideas chest.">
@@ -38,6 +38,10 @@ body.minday #t-today>.sec:not(.qsec){display:none}body.minday #t-today .quote,bo
 .ql-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.qload.near .ql-b i{background:#ffa24d}
 .sug{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}.sug input{width:20px;height:20px;margin-top:2px;flex:0 0 20px;accent-color:#e8c26a}.sug small{display:block;opacity:.65;font-size:12px}
 .scr-r{display:flex;gap:8px}.scr-r label{flex:1;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}.scrs{font:inherit;font-size:15px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px}
+.hlpb{flex:0 0 auto;border:0;border-radius:999px;background:linear-gradient(135deg,#c4a7ff,#f29bd0);color:#1a0f22;font:700 12px/1 inherit;padding:8px 10px;min-height:32px;margin-left:6px;cursor:pointer}
+.x.ed{font-size:15px;opacity:.7}.ract{display:flex;gap:6px;margin-top:6px}.ract .tmc,.ract .hlpb{margin-left:0}.anc-t{display:block;color:var(--acc)!important;font-size:12px}
+.hlp{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;margin:8px 0}.hlp summary{font-weight:700;cursor:pointer;padding:4px 0}.hlp .pr-btn{margin-top:6px}
+.anc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.anc .chip{cursor:pointer;border:1px solid rgba(255,255,255,.2);background:none;color:inherit;border-radius:999px;padding:7px 10px;font:inherit;font-size:13px}.anc .chip.on{background:#e8c26a;color:#1a0f22}
 </style>
 </head>
 <body>
@@ -183,7 +187,7 @@ textarea.in{width:100%;min-height:84px;resize:vertical;margin-bottom:10px}
       <details class="why"><summary>Почему это работает</summary>«Если–то» планы (implementation intentions, Gollwitzer): формулировка «в 11:00 за столом пишу эссе» заранее связывает ситуацию с действием. В метаанализе Gollwitzer и Sheeran (2006, 94 исследования) эффект на достижение целей средний–большой (d ≈ 0.65). Три квеста вместо десяти снижают нагрузку на рабочую память и на принятие решений.</details>
     </div>
     <div class="sec">
-      <h2>Сроки <i>и дела</i></h2>
+      <div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Сроки <i>и дела</i></h2><button class="btn sm" data-addtd="1" type="button">+ Дело</button></div>
       <div class="hint">Дела с датами и шаги к целям. +10 XP за дело, +30 XP за шаг к цели</div>
       <div id="radar"></div><div id="timeline"></div>
       <form class="add" id="todo-f"><input id="todo-in" placeholder="Новое дело" autocomplete="off" aria-label="Новое дело"><input type="date" id="todo-d" aria-label="Срок"><select id="todo-s" aria-label="Сфера"></select><select id="todo-s2" aria-label="Вторая сфера"></select><button class="btn sm">Добавить</button></form>
@@ -1155,6 +1159,7 @@ function norm(d){
   s.stat=Object.assign(def().stat,s.stat);s.cnt=Object.assign(def().cnt,s.cnt);
   s.habits.forEach(h=>{h.ph=h.ph||'on';h.f=h.f||7});
   s.bosses.forEach(b=>{b.dr=b.dr||[];b.pr=b.pr||2;b.steps.forEach(x=>x.due=x.due||'')});
+  try{const dn=dedupe(s);if(dn)setTimeout(()=>{try{toast('Убрала повторы: '+dn,'Одинаковые дела склеены в одно')}catch(e){}},2500);seedPlans(s)}catch(e){}
   return s}
 
 let S=(()=>{try{const r=localStorage.getItem('ag-state');if(r)return norm(JSON.parse(r))}catch(e){}return norm(def())})();
@@ -2537,12 +2542,12 @@ const bName=b=>b.priv&&!shown.has(b.id)?'Личная цель':b.n;
 function timeline(){
   const t=today(),we=weekEnd(t),G={now:[],week:[],later:[],nod:[],done:[]};
   const put=(it,due,done,dd)=>{if(done){if(dd===t)G.done.push(it);return}if(!due)G.nod.push(it);else if(due<=t)G.now.push(it);else if(due<=we)G.week.push(it);else G.later.push(it)};
-  S.todos.forEach(x=>put({k:'td',id:x.id,n:x.n,s:x.s,due:x.due,done:x.done,xp:10},x.due,x.done,x.dd));
-  (S.rit||[]).forEach(r=>{const dn=r.last===t,du=dn?t:rDue(r);put({k:'rt',id:r.id,n:ritName(r),sub:'Ритуал · '+fqr(r.every),s:r.s,due:du,done:dn,xp:20},du,dn,dn?t:'')});
-  S.bosses.forEach(b=>{if(b.won)return;b.steps.forEach(x=>{if(x.due||x.done&&x.dd===t)put({k:'st',id:b.id+':'+x.id,n:b.priv&&!shown.has(b.id)?'Шаг личной цели':x.t,sub:bName(b),s:b.s,due:x.due,done:x.done,xp:30},x.due,x.done,x.dd)})});
+  S.todos.forEach(x=>put({k:'td',id:x.id,n:x.n,s:x.s,due:x.due,done:x.done,xp:10,anc:x.anc,two:x.two},x.due,x.done,x.dd));
+  (S.rit||[]).forEach(r=>{const dn=r.last===t,du=dn?t:rDue(r);put({k:'rt',id:r.id,n:ritName(r),sub:'Ритуал · '+fqr(r.every),s:r.s,due:du,done:dn,xp:20,anc:r.anc},du,dn,dn?t:'')});
+  S.bosses.forEach(b=>{if(b.won)return;b.steps.forEach(x=>{if(x.due||x.done&&x.dd===t)put({k:'st',id:b.id+':'+x.id,n:b.priv&&!shown.has(b.id)?'Шаг личной цели':x.t,sub:bName(b),s:b.s,due:x.due,done:x.done,xp:30,anc:x.anc,two:x.two},x.due,x.done,x.dd)})});
   const srt=a=>a.sort((p,q)=>(p.due||'9').localeCompare(q.due||'9'));
   const row=it=>{const od=it.due&&it.due<t&&!it.done,dt=it.due?(it.due===t?'сегодня':od?'просрочено · '+fms(it.due):fms(it.due)):'';
-    return `<div class="row${it.done?' done':''}"><button class="ck${it.done?' on':''}" data-${it.k}="${it.id}" aria-label="Выполнено"></button><span class="dot" style="background:${SM[it.s].c}"></span><span class="t">${esc(it.n)}<small class="${od?'bad':''}">${it.k==='td'&&!it.done?`${od?'просрочено · ':it.due===t?'сегодня · ':''}<input type="date" class="dt" data-tdd="${it.id}" value="${it.due||''}" aria-label="Срок">`:[dt,it.sub?esc(it.sub):''].filter(Boolean).join(' · ')}</small></span>${it.done?'':tmChip(it.k,it.id)}<span class="xp">+${it.xp}</span>${it.k==='td'?`<button class="x" data-tdx="${it.id}" aria-label="Удалить">×</button>`:''}</div>`};
+    return `<div class="row${it.done?' done':''}"><button class="ck${it.done?' on':''}" data-${it.k}="${it.id}" aria-label="Выполнено"></button><span class="dot" style="background:${SM[it.s].c}"></span><span class="t">${esc(it.n)}<small class="${od?'bad':''}">${it.k==='td'&&!it.done?`${od?'просрочено · ':it.due===t?'сегодня · ':''}<input type="date" class="dt" data-tdd="${it.id}" value="${it.due||''}" aria-label="Срок">`:[dt,it.sub?esc(it.sub):''].filter(Boolean).join(' · ')}</small>${!it.done&&it.anc?`<small class="anc-t">↪ ${esc(it.anc)} — сразу делаю</small>`:''}${!it.done&&it.two?'<small class="anc-t">⏱ только 2 минуты — начать</small>':''}${it.done?'':`<span class="ract">${od?`<button class="hlpb" data-ihelp="${it.k}|${it.id}">🪄 Помочь сделать</button>`:tmChip(it.k,it.id)}</span>`}</span><span class="xp">+${it.xp}</span>${it.done?'':`<button class="x ed" data-ied="${it.k}|${it.id}" aria-label="Изменить или удалить">✎</button>`}</div>`};
   let h='';
   if(G.now.length)h+='<div class="gh">Сегодня и просрочено</div>'+srt(G.now).map(row).join('');
   if(G.week.length)h+='<div class="gh">До конца недели</div>'+srt(G.week).map(row).join('');
@@ -2644,7 +2649,7 @@ function plannerJobs(){const N=S.ntf||{dl:1,ev:0,wk:1},L=[],now=Date.now(),at=(d
 /* ---------- время на дела и шаги к целям ---------- */
 const TMV=[0,5,10,15,20,30,45,60,90,120,180];
 function tmRef(k,id){if(k==='td')return S.todos.find(x=>x.id===id);if(k==='rt')return (S.rit||[]).find(x=>x.id===id);if(k==='h')return S.habits.find(x=>x.id===id);if(k==='st'){const[b,s]=id.split(':');const B=S.bosses.find(x=>x.id===b);return B&&B.steps.find(x=>x.id===s)}return null}
-function tmChip(k,id){const o=tmRef(k,id),m=o&&o.m||0;return `<button class="tmc${m?'':' off'}" data-tm="${k}|${id}" aria-label="${m?'Время: '+hm(m)+'. Нажми, чтобы изменить':'Сколько займёт? Нажми'}">${m?hm(m).replace(' мин','м').replace(' ч','ч'):'⏱'}</button>`}
+function tmChip(k,id){const o=tmRef(k,id),m=o&&o.m||0;return `<button class="tmc${m?'':' off'}" data-tm="${k}|${id}" aria-label="${m?'Время: '+hm(m)+'. Нажми, чтобы изменить':'Сколько займёт? Нажми'}">${m?'⏱ '+hm(m).replace(' мин','м').replace(' ч','ч'):'+ время'}</button>`}
 function dayLoad(D){const t=today(),out={q:0,t:0,h:0,no:0,n:0};
   D.q.forEach(q=>{if(q.t.trim()&&!q.done){out.n++;q.m?out.q+=q.m:out.no++}});
   S.todos.forEach(x=>{if(!x.done&&x.due&&x.due<=t){out.n++;x.m?out.t+=x.m:out.no++}});
@@ -2723,6 +2728,59 @@ async function scrOCR(file){const st=$('scr-st'),say=(t,c)=>{if(st){st.textConte
   catch(e){say('Не получилось распознать: '+(e.message||e),'#ff8a9a')}}
 document.addEventListener('change',e=>{if(e.target.id==='scr-file'&&e.target.files&&e.target.files[0]){scrOCR(e.target.files[0]);e.target.value=''}});
 function scrWeek(mon){const a=[];for(let i=0;i<7;i++){const D=S.days[addD(mon,i)];if(D&&D.scr&&D.scr.t!=null)a.push(D.scr)}return a}
+/* ---------- порядок в делах: без повторов, правка, помощь с просроченным ---------- */
+function nkey(t){return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"'.,!?:;()—–-]/g,' ').replace(/\s+/g,' ').trim()}
+function dedupe(s){let n=0;const seen=new Map();const keep=[];
+  (s.todos||[]).forEach(x=>{if(x.done){keep.push(x);return}const k=nkey(x.n);const o=seen.get(k);if(!o){seen.set(k,x);keep.push(x);return}
+    if(x.due&&(!o.due||x.due<o.due))o.due=x.due;if(x.m&&!o.m)o.m=x.m;if(x.anc&&!o.anc)o.anc=x.anc;n++});
+  s.todos=keep;
+  (s.bosses||[]).forEach(b=>{const sk=new Map();b.steps=b.steps.filter(x=>{const k=nkey(x.t),o=sk.get(k);if(!o){sk.set(k,x);return true}if(x.done&&!o.done){o.done=x.done;o.dd=x.dd}if(x.due&&(!o.due||x.due<o.due))o.due=x.due;n++;return false})});
+  const rk=new Set();s.rit=(s.rit||[]).filter(r=>{const k=nkey(r.n);if(rk.has(k)){n++;return false}rk.add(k);return true});
+  return n}
+function seedPlans(s){s.seeds=s.seeds||[];
+  if(!s.seeds.includes('checkup2027')){s.seeds.push('checkup2027');
+    if(!(s.bosses||[]).some(b=>/чекап/i.test(b.n)))s.bosses.push({id:uid(),n:'Ежегодный чекап здоровья',s:'body',d:'2027-05-31',dr:[],pr:2,priv:0,won:'',note:'Раз в год, во второй половине весны. Точный список анализов лучше согласовать с терапевтом.',steps:[
+      {id:uid(),t:'Записаться к терапевту и взять направления на анализы',done:0,a:0,due:'2027-04-26'},
+      {id:uid(),t:'Сдать кровь утром натощак: общий анализ, биохимия, ферритин, витамин D, ТТГ',done:0,a:0,due:'2027-05-05'},
+      {id:uid(),t:'Стоматолог: осмотр и профессиональная чистка',done:0,a:0,due:'2027-05-12'},
+      {id:uid(),t:'Гинеколог: осмотр, мазок на цитологию, УЗИ',done:0,a:0,due:'2027-05-19'},
+      {id:uid(),t:'ЖКТ: гастроэнтеролог или УЗИ брюшной полости',done:0,a:0,due:'2027-05-26'},
+      {id:uid(),t:'Разобрать результаты с терапевтом и записать выводы',done:0,a:0,due:'2027-05-31'}]})}}
+function itemRef(k,id){if(k==='td')return S.todos.find(x=>x.id===id);if(k==='rt')return S.rit.find(x=>x.id===id);if(k==='st'){const[b,s]=id.split(':'),B=S.bosses.find(x=>x.id===b);return B&&B.steps.find(x=>x.id===s)}return null}
+const itemName=(k,o)=>k==='st'?o.t:o.n;
+function itemEdit(k,id){const o=itemRef(k,id);if(!o)return;GIT={k,id};
+  prModal(`<h3>${k==='rt'?'Ритуал':k==='st'?'Шаг к цели':'Дело'}</h3>
+  <input class="pr-in" id="it-n" value="${esc(itemName(k,o))}" aria-label="Название">
+  ${k==='rt'?'':`<label class="pr-hint" style="display:block;margin-top:4px">Срок<input class="pr-in" id="it-d" type="date" value="${o.due||''}"></label>`}
+  ${k==='td'?`<label class="pr-hint" style="display:block">Сфера<select class="pr-in" id="it-s">${STATS.map(x=>`<option value="${x.k}"${x.k===o.s?' selected':''}>${x.n}</option>`).join('')}</select></label>`:''}
+  <div class="pr-row"><button class="pr-btn" data-it="save">Сохранить</button><button class="pr-link" data-it="del" style="color:#ff8a9a">Удалить</button></div>`)}
+function itemHelp(k,id){const o=itemRef(k,id);if(!o)return;GIT={k,id};const nm=itemName(k,o),ideas=helpSplit(nm);
+  const AN=['после пробуждения','после завтрака','после кофе','после обеда','после прогулки','перед ужином','после душа'];
+  prModal(`<h3>Помочь сделать</h3><p class="pr-hint">«${esc(nm)}». Обычно дело зависает, потому что оно слишком большое или не привязано ко времени. Выбери, что поможет:</p>
+  <details class="hlp" open><summary>🧩 Разбить на маленькие шаги</summary><div class="pr-hint">По одному шагу в день, начиная с сегодня.</div>${[0,1,2].map(i=>`<input class="pr-in" data-hs="${i}" value="${esc(ideas[i]||'')}" placeholder="Шаг ${i+1}">`).join('')}<button class="pr-btn" data-it="split">Разбить</button></details>
+  <details class="hlp"><summary>🔗 Привязать к действию</summary><div class="pr-hint">План «после того, как… — сразу делаю» срабатывает лучше простой даты: привычное действие само напоминает о деле.</div><div class="anc">${AN.map(a=>`<button class="chip" data-anc="${a}">${a}</button>`).join('')}</div><input class="pr-in" id="it-anc" placeholder="или своё: после того как…"><div class="pr-row"><button class="pr-btn" data-it="anc" data-when="0">Сегодня</button><button class="pr-btn ghost" data-it="anc" data-when="1">Завтра</button></div></details>
+  <details class="hlp"><summary>⏱ Начать с 2 минут</summary><div class="pr-hint">Договорись с собой только начать: открыть файл, достать вещи, написать первую строчку. Начать — самая трудная часть, дальше обычно идёт легче.</div><button class="pr-btn" data-it="two">Сделать дело на сегодня: «2 минуты»</button></details>
+  <details class="hlp"><summary>📅 Перенести</summary><div class="pr-row" style="flex-wrap:wrap"><button class="chip" data-it="mv" data-d="1">Завтра</button><button class="chip" data-it="mv" data-d="3">Через 3 дня</button><button class="chip" data-it="mv" data-d="7">Через неделю</button></div></details>
+  <div class="pr-row"><button class="pr-link" data-it="del" style="color:#ff8a9a">Уже неактуально — удалить</button></div>`)}
+function helpSplit(nm){const low=nm.toLowerCase(),hit=STEPLIB.find(([re])=>re.test(low));if(hit)return hit[1].slice(0,3);
+  return ['Подготовить всё нужное (5–10 минут)','Сделать первую половину',`Закончить: ${nm}`]}
+let GIT=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ied],[data-ihelp],[data-it],[data-anc],[data-addtd]');if(!b)return;const k=b.dataset;
+  if(k.addtd){const f=$('todo-in');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>f.focus(),300)}return}
+  if(k.ied){const[kk,...r]=k.ied.split('|');itemEdit(kk,r.join('|'));return}
+  if(k.ihelp){const[kk,...r]=k.ihelp.split('|');itemHelp(kk,r.join('|'));return}
+  if(k.anc){const i=$('it-anc');if(i)i.value=k.anc;document.querySelectorAll('[data-anc]').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(!k.it||!GIT)return;const o=itemRef(GIT.k,GIT.id);if(!o)return;const close=()=>{const ov=$('pr-ov');ov&&ov.classList.remove('on')},t=today();
+  const nm=itemName(GIT.k,o),B=GIT.k==='st'?S.bosses.find(x=>x.id===GIT.id.split(':')[0]):null,remove=()=>{if(GIT.k==='td')S.todos=S.todos.filter(x=>x!==o);else if(GIT.k==='rt')S.rit=S.rit.filter(x=>x!==o);else if(B)B.steps=B.steps.filter(x=>x!==o)};
+  if(k.it==='save'){const n=($('it-n').value||'').trim();if(!n)return;if(GIT.k==='st')o.t=n;else o.n=n;const d=$('it-d');if(d)o.due=d.value;const s=$('it-s');if(s)o.s=s.value;close();toast('Сохранено','');commit();return}
+  if(k.it==='del'){if(!confirm('Удалить «'+nm+'»?'))return;remove();close();toast('Удалено','');commit();return}
+  if(k.it==='mv'){o.due=addD(t,+k.d);close();toast('Перенесено на '+fmt(o.due),'');commit();return}
+  if(k.it==='two'){o.due=t;o.two=1;close();toast('Только 2 минуты','Начни — и посмотри, захочется ли продолжить');commit();return}
+  if(k.it==='anc'){const a=($('it-anc').value||'').trim();if(!a)return;o.anc=a;if(GIT.k!=='rt')o.due=addD(t,+k.when);close();toast('Привязано: '+a,'Как только это произойдёт — сразу берись');commit();return}
+  if(k.it==='split'){const ins=[...document.querySelectorAll('[data-hs]')].map(x=>x.value.trim()).filter(Boolean);if(!ins.length)return;
+    if(GIT.k==='st'&&B){const i=B.steps.indexOf(o);B.steps.splice(i,1,...ins.map((t2,j)=>({id:uid(),t:t2,done:0,a:0,due:addD(t,j)})))}
+    else ins.forEach((t2,j)=>S.todos.push({id:uid(),n:t2,s:o.s||'mind',ss:o.ss||[],due:addD(t,j),done:0,a:0,dd:''}));
+    if(GIT.k==='td')S.todos=S.todos.filter(x=>x!==o);close();toast('Разбито на '+ins.length+' шага','Первый — сегодня');commit()}});
 function rToday(){
   const D=day(),t=today();$('d-date').textContent=fmt(t);$('d-word').textContent=VIEWOFF?'Вчера':'Сегодня';document.body.classList.toggle('yview',!!VIEWOFF);
   $('ydbar').innerHTML=VIEWOFF?`<div class="yd on"><span>Ты отмечаешь <b>вчерашний день</b>. Всё, что отметишь, засчитается во вчера.</span><button class="btn sm" data-yd="0">Вернуться в сегодня</button></div>`:`<div class="yd"><span>Не успела отметить что-то вчера?</span><button class="btn ghost sm" data-yd="1">Отметить вчера</button></div>`;
